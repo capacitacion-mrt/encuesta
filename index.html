@@ -164,7 +164,7 @@ var LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADKCAYAAADqxTSrAA
 
 /* Las respuestas quedan en el teléfono solo hasta que se envían. */
 var CLAVE = "encuesta-dnc-mrt-pendientes-v1", guardaOk = true, enviando = false;
-var VERSION_APP = "Versión 12 · 30 de noviembre de 2026";
+var VERSION_APP = "Versión 13 · 30 de noviembre de 2026";
 /* Un avance descargado antes de esta fecha trae metas viejas y se descarta. Súbela cuando cambien las metas. */
 var METAS_DESDE = "2026-11-27T17:19:09.000Z";
 var db = { unidad: "", pendientes: [], subidas: 0, avance: null };
@@ -229,9 +229,14 @@ var FLUJO_T = [
   { k: "dominar", t: "¿Qué te gustaría dominar mejor?", o: function () { return ["Operar mi equipo","Resolver fallas","Hacer mi trabajo más rápido","Mejorar la calidad","Usar sistemas o computadora","Coordinar a otras personas"]; } },
   { k: "dificil", t: "¿Qué te cuesta más trabajo?", o: function () { return ["Un equipo o máquina","Una herramienta","Un sistema o la computadora","Un procedimiento","Nada por ahora"]; } },
   { k: "crecer", t: "¿A qué te gustaría crecer?", o: function () { return ["Operador o técnico especializado","Líder o supervisor","Otra área","Seguir en mi puesto"]; } },
+  P_HAB_YO,
+  P_HAB_EQUIPO,
   { k: "aprende", t: "¿Cómo aprendes mejor?", o: function () { return ["En el puesto","En salón","En línea o videos"]; } },
   { k: "horario", t: "¿Qué horario te facilita asistir?", o: function () { return ["Dentro de mi turno","Al inicio del turno","Al final del turno"]; } }
 ];
+var HABILIDADES = ["Comunicación","Trabajo en equipo","Liderazgo","Manejo de conflictos","Toma de decisiones","Organización del tiempo","Adaptación al cambio","Enseñar a otros","Trato y servicio al compañero"];
+var P_HAB_YO = { k: "habilidad", t: "¿Qué habilidad personal te gustaría mejorar?", d: function () { return "No es algo técnico: es cómo te organizas y cómo te llevas con los demás."; }, o: function () { return HABILIDADES; } };
+var P_HAB_EQUIPO = { k: "habilidadEquipo", t: "¿Y cuál le hace falta a tu equipo?", d: function () { return "La que más ayudaría a tu grupo, aunque a ti no te falte."; }, o: function () { return HABILIDADES; } };
 var ESCALA = [["1","No lo conoce"],["2","Lo hace con ayuda"],["3","Lo hace solo"],["4","Puede enseñarlo"]];
 var P_CICLO = [
   { k: "tema", t: "¿Qué tema necesita?", d: function () { return "Puesto: " + r.puesto; }, o: function () { return TEMAS[r.area].concat(["Otro tema"]); } },
@@ -251,7 +256,9 @@ var P_PUESTO_J = [
 var FLUJO_J = [
   P_NOMBRE,
   P_TEL,
-  { k: "unidad", t: "¿En qué unidad está tu equipo?", o: function () { return UNIDADES; }, si: function () { return !db.unidad; } }
+  { k: "unidad", t: "¿En qué unidad está tu equipo?", o: function () { return UNIDADES; }, si: function () { return !db.unidad; } },
+  P_HAB_YO,
+  P_HAB_EQUIPO
 ].concat(P_PUESTO_J, P_CICLO);
 
 /* ---------- Pantallas ---------- */
@@ -453,17 +460,18 @@ function enviarPendientes(alTerminar) {
 function terminar() {
   if (modo === "T") {
     var t = r.temas || [];
-    db.pendientes.push({ tipo: "T", fila: [folio("T"), r.unidad, r.area, r.puesto, r.turno, t[0] || "", t[1] || "", t[2] || "", r.otro || "", r.dominar, r.dificil, r.crecer, r.aprende, r.horario, r.nombre || "", r.telefono || ""] });
+    db.pendientes.push({ tipo: "T", fila: [folio("T"), r.unidad, r.area, r.puesto, r.turno, t[0] || "", t[1] || "", t[2] || "", r.otro || "", r.dominar, r.dificil, r.crecer, r.aprende, r.horario, r.nombre || "", r.telefono || "", r.habilidad || "", r.habilidadEquipo || ""] });
     guardar();
     pintar([ aviso(), el("h1", { "class": "ok", text: "Listo, guardada en tu teléfono" }), lineaMeta(r.unidad, r.area), panelGuardadas(),
       el("button", { "class": "second", text: "Responder otra encuesta", on: function () { iniciar("T"); } }), el("button", { "class": "second", text: "Terminar", on: inicio }) ]);
     return;
   }
-  db.pendientes.push({ tipo: "J", fila: [folio("A"), r.unidad, r.area, r.puesto, r.tema, Number(r.req), Number(r.act), Number(r.personas), r.problema, r.prioridad, r.medir, r.nombre || "", r.telefono || ""] });
+  db.pendientes.push({ tipo: "J", fila: [folio("A"), r.unidad, r.area, r.puesto, r.tema, Number(r.req), Number(r.act), Number(r.personas), r.problema, r.prioridad, r.medir, r.nombre || "", r.telefono || "", r.habilidad || "", r.habilidadEquipo || ""] });
   guardar();
   var hechos = r.puesto;
   function otraVez(saltar) {
-    var base = { nombre: r.nombre, telefono: r.telefono, unidad: r.unidad };
+    var base = { nombre: r.nombre, telefono: r.telefono, unidad: r.unidad,
+      habilidad: r.habilidad, habilidadEquipo: r.habilidadEquipo };
     if (saltar) { base.area = r.area; base.puesto = r.puesto; }
     r = base;
     flujo = saltar ? P_CICLO : P_PUESTO_J.concat(P_CICLO); i = -1; avanzar();
@@ -482,7 +490,7 @@ function inicio() {
     ]),
     el("p", { "class": "muted", text: "Temas técnicos, administrativos y de liderazgo" }),
     el("div", { "class": "tiles" }, [
-      el("button", { "class": "tile", id: "ir-trabajador", on: function () { iniciar("T"); } }, [ el("span", {}, [ document.createTextNode("Trabajador"), el("small", { text: "Hasta 12 preguntas" }) ]) ]),
+      el("button", { "class": "tile", id: "ir-trabajador", on: function () { iniciar("T"); } }, [ el("span", {}, [ document.createTextNode("Trabajador"), el("small", { text: "Hasta 14 preguntas" }) ]) ]),
       el("button", { "class": "tile", id: "ir-jefe", on: function () { iniciar("J"); } }, [ el("span", {}, [ document.createTextNode("Jefe o supervisor"), el("small", { text: "Tus datos y 9 preguntas por tema" }) ]) ])
     ])
   ];
