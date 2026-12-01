@@ -142,6 +142,21 @@ var PUESTOS = {
 };
 var AREAS = Object.keys(TEMAS);
 var AREAS_T = AREAS.filter(function (a) { return a !== "Supervisores y jefes" && a !== "Directores y gerentes"; });
+/* Cada unidad ve primero las áreas que tienen meta ahí. Las demás no se esconden:
+   quedan detrás del botón MAS_AREAS, para que nadie se quede sin poder contestar.
+   Se genera de METAS: al cambiar las metas hay que regenerarlo. */
+var AREAS_POR_UNIDAD = {"Cieneguita":["Planta de beneficio","Mantenimiento","Laboratorio","Mina","Geología y exploración","Caminos y construcción","Almacén y compras","Administración y finanzas","Servicios generales","Vigilancia y seguridad patrimonial","Seguridad y medio ambiente","Relaciones comunitarias"],"Corporativo":["Administración y finanzas","Almacén y compras","Capital Humano"],"Namiquipa":["Planta de beneficio","Mantenimiento","Laboratorio","Almacén y compras","Administración y finanzas","Servicios generales","Seguridad y medio ambiente"],"Los Olivos":["Mina","Planta de beneficio","Mantenimiento","Almacén y compras","Administración y finanzas","Servicios generales"]};
+var SOLO_JEFES = ["Supervisores y jefes", "Directores y gerentes"];
+var MAS_AREAS = "Mi área no aparece aquí";
+function areasDeLaUnidad(unidad, lista) {
+  var suyas = AREAS_POR_UNIDAD[unidad] || [];
+  var dentro = lista.filter(function (a) { return suyas.indexOf(a) > -1 || SOLO_JEFES.indexOf(a) > -1; });
+  return dentro.length ? dentro : lista;
+}
+function elRestoDeAreas(unidad, lista) {
+  var dentro = areasDeLaUnidad(unidad, lista);
+  return lista.filter(function (a) { return dentro.indexOf(a) < 0; });
+}
 
 var URL_ENVIO = "https://script.google.com/macros/s/AKfycbxNp4PIHMMviVYmk44blFVH31UyMWUtjl-KFmiFYMRKFyHF6uRter07EyZ8ShW6p3mz/exec";
 var METAS = [["Cieneguita","Planta de beneficio",53,32],["Cieneguita","Mantenimiento",31,19],["Cieneguita","Laboratorio",18,11],["Cieneguita","Mina",13,8],["Cieneguita","Geología y exploración",7,4],["Cieneguita","Caminos y construcción",11,7],["Cieneguita","Almacén y compras",7,4],["Cieneguita","Administración y finanzas",7,4],["Cieneguita","Servicios generales",13,8],["Cieneguita","Vigilancia y seguridad patrimonial",10,6],["Cieneguita","Seguridad y medio ambiente",8,5],["Cieneguita","Relaciones comunitarias",3,3],["Namiquipa","Planta de beneficio",28,17],["Namiquipa","Mantenimiento",12,7],["Namiquipa","Laboratorio",9,5],["Namiquipa","Almacén y compras",2,2],["Namiquipa","Administración y finanzas",2,2],["Namiquipa","Servicios generales",10,6],["Namiquipa","Seguridad y medio ambiente",1,1],["Los Olivos","Mina",11,7],["Los Olivos","Planta de beneficio",6,4],["Los Olivos","Mantenimiento",7,4],["Los Olivos","Almacén y compras",2,2],["Los Olivos","Administración y finanzas",1,1],["Los Olivos","Servicios generales",8,5],["Corporativo","Administración y finanzas",12,7],["Corporativo","Almacén y compras",5,3],["Corporativo","Capital Humano",11,7]];
@@ -149,7 +164,7 @@ var LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADKCAYAAADqxTSrAA
 
 /* Las respuestas quedan en el teléfono solo hasta que se envían. */
 var CLAVE = "encuesta-dnc-mrt-pendientes-v1", guardaOk = true, enviando = false;
-var VERSION_APP = "Versión 11 · 27 de noviembre de 2026";
+var VERSION_APP = "Versión 12 · 30 de noviembre de 2026";
 /* Un avance descargado antes de esta fecha trae metas viejas y se descarta. Súbela cuando cambien las metas. */
 var METAS_DESDE = "2026-11-27T17:19:09.000Z";
 var db = { unidad: "", pendientes: [], subidas: 0, avance: null };
@@ -205,7 +220,9 @@ var FLUJO_T = [
   P_NOMBRE,
   P_TEL,
   P_UNIDAD,
-  { k: "area", t: "¿En qué área trabajas?", o: function () { return AREAS_T; } },
+  { k: "area", t: "¿En qué área trabajas?",
+    o: function () { return areasDeLaUnidad(r.unidad, AREAS_T); },
+    mas: function () { return elRestoDeAreas(r.unidad, AREAS_T); } },
   { k: "puesto", t: "¿Cuál es tu puesto?", o: function () { return PUESTOS[r.area].concat(["Otro"]); } },
   { k: "turno", t: "¿Cuál es tu turno o rol?", o: function () { return ["Rol 20×10","Otro rol","Turno de día","Turno de noche","Turno mixto","Oficina"]; } },
   { k: "temas", t: "Elige hasta 3 cursos que te ayudarían", tipo: "multi", o: function () { return TEMAS[r.area]; } },
@@ -226,7 +243,9 @@ var P_CICLO = [
   { k: "medir", t: "¿Cómo se medirá la mejora?", o: function () { return ["Menos errores","Menos paros","Menos tiempo","Mejor calidad","Menor costo","Evaluación del jefe"]; } }
 ];
 var P_PUESTO_J = [
-  { k: "area", t: "¿De qué área son los temas?", o: function () { return AREAS; } },
+  { k: "area", t: "¿De qué área son los temas?",
+    o: function () { return areasDeLaUnidad(r.unidad, AREAS); },
+    mas: function () { return elRestoDeAreas(r.unidad, AREAS); } },
   { k: "puesto", t: "¿Para qué puesto?", o: function () { return PUESTOS[r.area].concat(["Otro"]); } }
 ];
 var FLUJO_J = [
@@ -299,9 +318,19 @@ function campoTelefono(p) {
   return [ entrada, ir, el("button", { "class": "second", text: "Omitir", on: function () { r[p.k] = ""; avanzar(); } }) ];
 }
 function unica(p) {
-  var campo = null, ops = p.o();
+  var campo = null, ops = p.o(), extra = p.mas ? p.mas() : [];
+  if (extra.length) ops = ops.concat([MAS_AREAS]);
   var malla = el("div", { "class": "tiles" }, ops.map(function (o) {
-    return el("button", { "class": "tile", "aria-pressed": String(r[p.k] === o), text: o, on: function () {
+    return el("button", { "class": o === MAS_AREAS ? "tile second" : "tile", "aria-pressed": String(r[p.k] === o), text: o, on: function () {
+      if (o === MAS_AREAS) {
+        if (!campo) {
+          campo = el("div", { "class": "tiles" }, extra.map(function (x) {
+            return el("button", { "class": "tile", text: x, on: function () { r[p.k] = x; avanzar(); } });
+          }));
+          malla.after(campo);
+        }
+        return;
+      }
       if (o === "Otro tema") {
         if (!campo) {
           var entrada = el("input", { type: "text", id: "otro-" + p.k, "aria-label": "Nombre del tema", placeholder: "Nombre del tema", maxlength: "80" });
