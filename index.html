@@ -164,7 +164,7 @@ var LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADKCAYAAADqxTSrAA
 
 /* Las respuestas quedan en el teléfono solo hasta que se envían. */
 var CLAVE = "encuesta-dnc-mrt-pendientes-v1", guardaOk = true, enviando = false;
-var VERSION_APP = "Versión 13 · 30 de noviembre de 2026";
+var VERSION_APP = "Versión 14 · 2 de diciembre de 2026";
 /* Un avance descargado antes de esta fecha trae metas viejas y se descarta. Súbela cuando cambien las metas. */
 var METAS_DESDE = "2026-11-27T17:19:09.000Z";
 var db = { unidad: "", pendientes: [], subidas: 0, avance: null };
@@ -216,6 +216,9 @@ function folio(pref) {
 var P_UNIDAD = { k: "unidad", t: "¿En qué unidad trabajas?", o: function () { return UNIDADES; }, si: function () { return !db.unidad; } };
 var P_NOMBRE = { k: "nombre", t: "¿Cuál es tu nombre completo?", d: function () { return "Escribe tu nombre y apellidos. Sirve para registrar tu participación y organizar tu capacitación."; }, tipo: "nombre" };
 var P_TEL = { k: "telefono", t: "¿Cuál es tu teléfono?", d: function () { return "Opcional. Escribe los 10 dígitos."; }, tipo: "telefono" };
+var HABILIDADES = ["Comunicación","Trabajo en equipo","Liderazgo","Manejo de conflictos","Toma de decisiones","Organización del tiempo","Adaptación al cambio","Enseñar a otros","Trato y servicio al compañero"];
+var P_HAB_YO = { k: "habilidad", t: "¿Qué habilidad personal te gustaría mejorar?", d: function () { return "No es algo técnico: es cómo te organizas y cómo te llevas con los demás."; }, o: function () { return HABILIDADES; } };
+var P_HAB_EQUIPO = { k: "habilidadEquipo", t: "¿Y cuál le hace falta a tu equipo?", d: function () { return "La que más ayudaría a tu grupo, aunque a ti no te falte."; }, o: function () { return HABILIDADES; } };
 var FLUJO_T = [
   P_NOMBRE,
   P_TEL,
@@ -234,9 +237,6 @@ var FLUJO_T = [
   { k: "aprende", t: "¿Cómo aprendes mejor?", o: function () { return ["En el puesto","En salón","En línea o videos"]; } },
   { k: "horario", t: "¿Qué horario te facilita asistir?", o: function () { return ["Dentro de mi turno","Al inicio del turno","Al final del turno"]; } }
 ];
-var HABILIDADES = ["Comunicación","Trabajo en equipo","Liderazgo","Manejo de conflictos","Toma de decisiones","Organización del tiempo","Adaptación al cambio","Enseñar a otros","Trato y servicio al compañero"];
-var P_HAB_YO = { k: "habilidad", t: "¿Qué habilidad personal te gustaría mejorar?", d: function () { return "No es algo técnico: es cómo te organizas y cómo te llevas con los demás."; }, o: function () { return HABILIDADES; } };
-var P_HAB_EQUIPO = { k: "habilidadEquipo", t: "¿Y cuál le hace falta a tu equipo?", d: function () { return "La que más ayudaría a tu grupo, aunque a ti no te falte."; }, o: function () { return HABILIDADES; } };
 var ESCALA = [["1","No lo conoce"],["2","Lo hace con ayuda"],["3","Lo hace solo"],["4","Puede enseñarlo"]];
 var P_CICLO = [
   { k: "tema", t: "¿Qué tema necesita?", d: function () { return "Puesto: " + r.puesto; }, o: function () { return TEMAS[r.area].concat(["Otro tema"]); } },
