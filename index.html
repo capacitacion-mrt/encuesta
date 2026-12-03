@@ -164,7 +164,7 @@ var LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADKCAYAAADqxTSrAA
 
 /* Las respuestas quedan en el teléfono solo hasta que se envían. */
 var CLAVE = "encuesta-dnc-mrt-pendientes-v1", guardaOk = true, enviando = false;
-var VERSION_APP = "Versión 14 · 2 de diciembre de 2026";
+var VERSION_APP = "Versión 15 · 3 de diciembre de 2026";
 /* Un avance descargado antes de esta fecha trae metas viejas y se descarta. Súbela cuando cambien las metas. */
 var METAS_DESDE = "2026-11-27T17:19:09.000Z";
 var db = { unidad: "", pendientes: [], subidas: 0, avance: null };
@@ -241,7 +241,9 @@ var ESCALA = [["1","No lo conoce"],["2","Lo hace con ayuda"],["3","Lo hace solo"
 var P_CICLO = [
   { k: "tema", t: "¿Qué tema necesita?", d: function () { return "Puesto: " + r.puesto; }, o: function () { return TEMAS[r.area].concat(["Otro tema"]); } },
   { k: "req", t: "¿Qué nivel requiere el puesto?", d: function () { return r.tema; }, tipo: "escala" },
-  { k: "act", t: "¿Qué nivel tiene hoy?", d: function () { return r.tema; }, tipo: "escala" },
+  { k: "act", t: "¿Qué nivel tiene hoy?", d: function () {
+      return r.req ? r.tema + " · el puesto pide nivel " + r.req + ": " + etiquetaNivel(r.req)
+                   : r.tema; }, tipo: "escala" },
   { k: "personas", t: "¿Cuántas personas lo necesitan?", d: function () { return r.puesto + " · " + r.tema; }, tipo: "numero" },
   { k: "problema", t: "¿Qué problema resuelve?", o: function () { return ["Errores o retrabajos","Retrasos","Paros o fallas","Calidad","Costos","Depende de una sola persona","Equipo o proceso nuevo","Crecimiento del personal"]; } },
   { k: "prioridad", t: "¿Es de tus tres prioridades?", o: function () { return ["Sí","No"]; } },
@@ -384,11 +386,34 @@ function multi(p) {
   refrescar();
   return [ el("div", { "class": "tiles" }, botones), abrir, entrada, ir ];
 }
+function etiquetaNivel(v) {
+  for (var i = 0; i < ESCALA.length; i++) if (ESCALA[i][0] === String(v)) return ESCALA[i][1];
+  return "";
+}
 function escala(p) {
-  return el("div", { "class": "tiles scale" }, ESCALA.map(function (e) {
-    return el("button", { "class": "tile", "aria-pressed": String(r[p.k] === e[0]), on: function () { r[p.k] = e[0]; avanzar(); } },
-      [ el("span", { "class": "num", text: e[0] }), el("span", { text: e[1] }) ]);
+  var caja = el("div"), aviso = null;
+  function confirmar(v) {
+    if (aviso) return;
+    aviso = el("div", {}, [
+      el("p", { "class": "notice", text: "Escogiste el mismo nivel que pide el puesto. Eso significa que ya lo domina y que no hace falta capacitarlo en este tema." }),
+      el("button", { "class": "primary", text: "Mejor corrijo", on: function () { aviso.remove(); aviso = null; } }),
+      el("button", { "class": "second", text: "Así es, ya lo domina", on: function () { r[p.k] = v; avanzar(); } })
+    ]);
+    caja.appendChild(aviso);
+    aviso.scrollIntoView({ block: "nearest" });
+  }
+  var malla = el("div", { "class": "tiles scale" }, ESCALA.map(function (e) {
+    var esElPedido = p.k === "act" && String(r.req) === e[0];
+    return el("button", { "class": "tile", "aria-pressed": String(r[p.k] === e[0]), on: function () {
+      if (esElPedido) { confirmar(e[0]); return; }
+      if (aviso) { aviso.remove(); aviso = null; }
+      r[p.k] = e[0]; avanzar();
+    } },
+      [ el("span", { "class": "num", text: e[0] }),
+        el("span", { text: e[1] + (esElPedido ? " · es el que pide el puesto" : "") }) ]);
   }));
+  caja.appendChild(malla);
+  return caja;
 }
 function numero(p) {
   var v = r[p.k] || 1, salida = el("output", { text: String(v) });
