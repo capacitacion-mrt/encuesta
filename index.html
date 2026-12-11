@@ -145,7 +145,7 @@ var AREAS_T = AREAS.filter(function (a) { return a !== "Supervisores y jefes" &&
 /* Cada unidad ve primero las áreas que tienen meta ahí. Las demás no se esconden:
    quedan detrás del botón MAS_AREAS, para que nadie se quede sin poder contestar.
    Se genera de METAS: al cambiar las metas hay que regenerarlo. */
-var AREAS_POR_UNIDAD = {"Cieneguita":["Planta de beneficio","Mantenimiento","Laboratorio","Mina","Geología y exploración","Caminos y construcción","Almacén y compras","Administración y finanzas","Servicios generales","Vigilancia y seguridad patrimonial","Seguridad y medio ambiente","Relaciones comunitarias"],"Corporativo":["Administración y finanzas","Almacén y compras","Capital Humano"],"Namiquipa":["Planta de beneficio","Mantenimiento","Laboratorio","Almacén y compras","Administración y finanzas","Servicios generales","Seguridad y medio ambiente"],"Los Olivos":["Mina","Planta de beneficio","Mantenimiento","Almacén y compras","Administración y finanzas","Servicios generales"]};
+var AREAS_POR_UNIDAD = {"Cieneguita":["Planta de beneficio","Mantenimiento","Laboratorio","Mina","Geología y exploración","Caminos y construcción","Almacén y compras","Administración y finanzas","Servicios generales","Vigilancia y seguridad patrimonial","Seguridad y medio ambiente","Relaciones comunitarias"],"Corporativo":["Administración y finanzas","Almacén y compras","Capital Humano"],"Namiquipa":["Planta de beneficio","Mantenimiento","Laboratorio","Almacén y compras","Administración y finanzas","Servicios generales","Seguridad y medio ambiente","Vigilancia y seguridad patrimonial"],"Los Olivos":["Mina","Planta de beneficio","Mantenimiento","Almacén y compras","Administración y finanzas","Servicios generales"]};
 var SOLO_JEFES = ["Supervisores y jefes", "Directores y gerentes"];
 var MAS_AREAS = "Mi área no aparece aquí";
 function areasDeLaUnidad(unidad, lista) {
@@ -164,9 +164,9 @@ var LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADKCAYAAADqxTSrAA
 
 /* Las respuestas quedan en el teléfono solo hasta que se envían. */
 var CLAVE = "encuesta-dnc-mrt-pendientes-v1", guardaOk = true, enviando = false;
-var VERSION_APP = "Versión 15 · 3 de diciembre de 2026";
+var VERSION_APP = "Versión 16 · 10 de diciembre de 2026";
 /* Un avance descargado antes de esta fecha trae metas viejas y se descarta. Súbela cuando cambien las metas. */
-var METAS_DESDE = "2026-11-27T17:19:09.000Z";
+var METAS_DESDE = "2026-12-10T12:00:00.000Z";
 var db = { unidad: "", pendientes: [], subidas: 0, avance: null };
 var ultimoMensaje = null, errorAvance = "";
 try {
